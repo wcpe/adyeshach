@@ -1,8 +1,11 @@
+import org.gradle.kotlin.dsl.withGroovyBuilder
+
 plugins {
     `maven-publish`
 }
 
 taboolib {
+    subproject = false
     description {
         name(rootProject.name)
         contributors {
@@ -12,11 +15,19 @@ taboolib {
             name("zhanshi123")
         }
         dependencies {
+            name("TabooLib")
             name("Zaphkiel").optional(true)
             name("Citizens").optional(true)
             name("ServerNPC").optional(true)
             name("ModelEngine").optional(true)
             name("BetonQuest").optional(true)
+        }
+    }
+    env {
+        bundleModules = false
+        withGroovyBuilder {
+            setProperty("sharedTabooLib", true)
+            setProperty("sharedTabooLibProviderName", "TabooLib")
         }
     }
     // asm

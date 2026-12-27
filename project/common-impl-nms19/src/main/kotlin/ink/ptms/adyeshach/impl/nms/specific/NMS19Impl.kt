@@ -120,9 +120,12 @@ class NMS19Impl : NMS19() {
             writeVarInt(1)
             writeUUID(uuid)
             a.forEach { action ->
-                when (action!!) {
+                // 1.20.1 与 1.20.4 的 NMS 枚举常量顺序存在差异，直接使用 Kotlin
+                // enum when 会按编译期 ordinal 分派，导致运行期 ADD_PLAYER 落入 else。
+                // 按名称分派可兼容 Paper 的运行期重映射，同时保持未知动作显式失败。
+                when (action!!.name) {
                     // 添加玩家
-                    ClientboundPlayerInfoUpdatePacket.a.ADD_PLAYER -> {
+                    "ADD_PLAYER" -> {
                         writeUtf(gameProfile.name, 16)
                         writeGameProfileProperties(
                             try {
@@ -133,19 +136,19 @@ class NMS19Impl : NMS19() {
                         )
                     }
                     // 游戏模式
-                    ClientboundPlayerInfoUpdatePacket.a.UPDATE_GAME_MODE -> {
+                    "UPDATE_GAME_MODE" -> {
                         writeVarInt(if (gameProfile.spectator) 3 else 1)
                     }
                     // 是否显示在列表
-                    ClientboundPlayerInfoUpdatePacket.a.UPDATE_LISTED -> {
+                    "UPDATE_LISTED" -> {
                         writeBoolean(gameProfile.listed)
                     }
                     // 延迟
-                    ClientboundPlayerInfoUpdatePacket.a.UPDATE_LATENCY -> {
+                    "UPDATE_LATENCY" -> {
                         writeVarInt(gameProfile.ping)
                     }
                     // 玩家名称
-                    ClientboundPlayerInfoUpdatePacket.a.UPDATE_DISPLAY_NAME -> {
+                    "UPDATE_DISPLAY_NAME" -> {
                         writeNullable(gameProfile.name) {
                             val helper = Adyeshach.api().getMinecraftAPI().getHelper()
                             val component = helper.literalChatBaseComponent(it)

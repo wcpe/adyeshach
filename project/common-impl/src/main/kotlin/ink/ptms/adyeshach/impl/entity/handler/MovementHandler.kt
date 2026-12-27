@@ -50,8 +50,11 @@ open class MovementHandler(protected val self: DefaultEntityInstance) {
         val moveFrames = self.moveFrames ?: return
         // 是否已抵达目的地
         if (moveFrames.isArrived()) {
-            // 同步朝向
-            self.moveTarget?.let { self.setHeadRotation(it.yaw, it.pitch, true) }
+            // 同步朝向并发送一次绝对位置，确保客户端在相对移动包丢失或插值滞后时收敛到终点。
+            self.moveTarget?.let {
+                self.setHeadRotation(it.yaw, it.pitch, true)
+                self.positionHandler.refreshPosition()
+            }
             self.moveTarget = null
             return
         }

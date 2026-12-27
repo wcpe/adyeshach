@@ -1,27 +1,36 @@
 import io.izzel.taboolib.gradle.*
-import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
 plugins {
     java
-    id("io.izzel.taboolib") version "2.0.39" apply false
-    id("org.jetbrains.kotlin.jvm") version "1.8.22" apply false
+    id("top.wcpe.taboolib") version "3.0.0-SNAPSHOT" apply false
+    id("org.jetbrains.kotlin.jvm") version "2.3.21" apply false
 }
+
+val taboolibRuntimeVersion = providers.gradleProperty("taboolibVersion")
+    .orElse("6.4.0")
+    .get()
 
 subprojects {
     apply<JavaPlugin>()
-    apply(plugin = "io.izzel.taboolib")
+    apply(plugin = "top.wcpe.taboolib")
     apply(plugin = "org.jetbrains.kotlin.jvm")
 
     configure<TabooLibExtension> {
+        subproject = true
         env {
             install(Basic, Database, Kether, Metrics, XSeries, CommandHelper)
             install(Bukkit, BukkitUI, BukkitNavigation, BukkitUtil, BukkitHook)
             install(BukkitNMSUtil)
             install(MinecraftEffect, MinecraftChat)
             install(BukkitNMSDataSerializer)
-            // repoTabooLib = project.repositories.mavenLocal().url.toString()
+            repoTabooLib = "https://maven.wcpe.top/repository/maven-public/"
         }
-        version { taboolib = "6.3.0-0e3a911" }
+        version {
+            taboolib = taboolibRuntimeVersion
+            coroutines = "1.8.1"
+        }
     }
     repositories {
         mavenLocal()
@@ -44,10 +53,10 @@ subprojects {
     tasks.withType<JavaCompile> {
         options.encoding = "UTF-8"
     }
-    tasks.withType<KotlinCompile> {
-        kotlinOptions {
-            jvmTarget = "1.8"
-            freeCompilerArgs = listOf("-Xjvm-default=all", "-Xextended-compiler-checks")
+    tasks.withType<KotlinJvmCompile> {
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_1_8)
+            freeCompilerArgs.addAll("-Xjvm-default=all", "-Xextended-compiler-checks")
         }
     }
     configure<JavaPluginConvention> {

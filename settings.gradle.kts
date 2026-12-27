@@ -1,3 +1,12 @@
+pluginManagement {
+    repositories {
+        mavenLocal()
+        maven("https://maven.wcpe.top/repository/maven-public/")
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
 rootProject.name = "Adyeshach"
 
 include("plugin")

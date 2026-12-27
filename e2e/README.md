@@ -19,7 +19,7 @@
 ./gradlew build          # 生成 dist/Adyeshach-*.jar
 cd e2e
 npm install
-npm test
+ADY_TABOOLIB_PROVIDER_JAR=~/.m2/repository/top/wcpe/taboolib/provider/6.4.0-local/provider-6.4.0-local.jar npm test
 ```
 
 首次运行会下载 Paper、对应版本的 Java 与 Minecraft 客户端，耗时较长；之后走缓存。没有显示器的 Linux 需要安装 `xvfb`。
@@ -30,6 +30,7 @@ npm test
 | --- | --- |
 | `ADY_E2E_VERSION` | 服务器与客户端版本，默认 `1.21.11` |
 | `ADYESHACH_JAR` | 指定插件 jar，默认取 `dist/` 下最新的构建 |
+| `ADY_TABOOLIB_PROVIDER_JAR` | 指定共享 TabooLib Provider jar，必须提供 |
 | `ADY_E2E_DIR` | 测试服目录，默认 `e2e/.server` |
 | `ADY_E2E_VERBOSE` | 设置后打印服务器控制台输出 |
 
