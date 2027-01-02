@@ -21,16 +21,14 @@ dependencies {
     compileOnly(project(":project:common-impl-nms"))
 }
 
-taboolib { subproject = true }
-
 tasks.withType<KotlinJvmCompile> {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
-        freeCompilerArgs.addAll("-Xjvm-default=all", "-Xextended-compiler-checks")
+        jvmDefault.set(org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode.NO_COMPATIBILITY)
     }
 }
 
-configure<JavaPluginConvention> {
+configure<JavaPluginExtension> {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
 }

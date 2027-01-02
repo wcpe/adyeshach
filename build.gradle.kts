@@ -4,12 +4,11 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
 plugins {
     java
-    id("top.wcpe.taboolib") version "3.0.0-SNAPSHOT" apply false
+    id("top.wcpe.taboolib") version "3.2.0" apply false
     id("org.jetbrains.kotlin.jvm") version "2.3.21" apply false
 }
 
 val taboolibRuntimeVersion = providers.gradleProperty("taboolibVersion")
-    .orElse("6.4.0")
     .get()
 
 subprojects {
@@ -18,25 +17,15 @@ subprojects {
     apply(plugin = "org.jetbrains.kotlin.jvm")
 
     configure<TabooLibExtension> {
-        subproject = true
-        env {
-            install(Basic, Database, Kether, Metrics, XSeries, CommandHelper)
-            install(Bukkit, BukkitUI, BukkitNavigation, BukkitUtil, BukkitHook)
-            install(BukkitNMSUtil)
-            install(MinecraftEffect, MinecraftChat)
-            install(BukkitNMSDataSerializer)
-            repoTabooLib = "https://maven.wcpe.top/repository/maven-public/"
-        }
-        version {
-            taboolib = taboolibRuntimeVersion
-            coroutines = "1.8.1"
-        }
+        role = if (project.path == ":plugin") ProjectRole.PLUGIN else ProjectRole.LIBRARY
+        frameworkVersion = taboolibRuntimeVersion
+        coroutinesVersion = "1.8.1"
+        install(Basic, Database, Kether, Metrics, XSeries, CommandHelper)
+        install(Bukkit, BukkitUI, BukkitNavigation, BukkitUtil, BukkitHook)
+        install(BukkitNMSUtil, MinecraftEffect, MinecraftChat, BukkitNMSDataSerializer)
+        runtime { repositories { taboolib = "https://maven.wcpe.top/repository/maven-public/" } }
     }
-    repositories {
-        mavenLocal()
-        maven { url = uri("https://repo.spongepowered.org/maven") }
-        mavenCentral()
-    }
+
     dependencies {
         compileOnly(kotlin("stdlib"))
         // server
@@ -56,15 +45,12 @@ subprojects {
     tasks.withType<KotlinJvmCompile> {
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_1_8)
-            freeCompilerArgs.addAll("-Xjvm-default=all", "-Xextended-compiler-checks")
+            jvmDefault.set(org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode.NO_COMPATIBILITY)
+            freeCompilerArgs.add("-Xextended-compiler-checks")
         }
     }
-    configure<JavaPluginConvention> {
+    configure<JavaPluginExtension> {
         sourceCompatibility = JavaVersion.VERSION_1_8
         targetCompatibility = JavaVersion.VERSION_1_8
     }
-}
-
-gradle.buildFinished {
-    buildDir.deleteRecursively()
 }
