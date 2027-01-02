@@ -2,6 +2,7 @@ package ink.ptms.adyeshach.internal.listener
 
 import ink.ptms.adyeshach.core.event.AdyeshachEntityDamageEvent
 import ink.ptms.adyeshach.core.event.AdyeshachEntityInteractEvent
+import ink.ptms.adyeshach.impl.AdyeshachStartup
 import ink.ptms.adyeshach.impl.DefaultScriptManager
 import org.bukkit.entity.Player
 import org.bukkit.event.player.PlayerJoinEvent
@@ -16,7 +17,6 @@ import taboolib.module.configuration.Configuration
 import taboolib.module.kether.KetherShell
 import taboolib.module.kether.ScriptContext
 import taboolib.module.kether.printKetherErrorMessage
-import taboolib.platform.bukkit.Parallel
 import taboolib.platform.util.sendLang
 import java.io.File
 
@@ -30,7 +30,11 @@ object ListenerGameEvent {
         init()
     }
 
-    @Parallel
+    @Awake(LifeCycle.INIT)
+    private fun register() {
+        AdyeshachStartup.schedule("adyeshach_legacy_events", block = ::init)
+    }
+
     fun init() {
         val file = File(getDataFolder(), "event.yml")
         if (file.exists()) {

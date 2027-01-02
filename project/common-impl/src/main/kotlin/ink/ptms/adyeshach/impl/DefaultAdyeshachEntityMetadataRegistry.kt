@@ -14,7 +14,6 @@ import taboolib.common.platform.Awake
 import taboolib.common.platform.PlatformFactory
 import taboolib.common.platform.function.releaseResourceFile
 import taboolib.common.util.unsafeLazy
-import taboolib.platform.bukkit.parallel
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -32,13 +31,6 @@ class DefaultAdyeshachEntityMetadataRegistry : AdyeshachEntityMetadataRegistry {
 
     val descriptionUnusedMeta by unsafeLazy {
         DescEntityUnusedMeta(releaseResourceFile("core/description/entity_meta_unused.desc", true).readBytes().inputStream())
-    }
-
-    init {
-        parallel(AdyeshachParallelTask.DESCRIPTION_INIT) {
-            descriptionMeta.init()
-            descriptionUnusedMeta.init()
-        }
     }
 
     override fun registerEntityMetaMask(type: Class<*>, index: Int, group: String, key: String, mask: Byte, def: Boolean) {
@@ -73,7 +65,12 @@ class DefaultAdyeshachEntityMetadataRegistry : AdyeshachEntityMetadataRegistry {
 
         @Awake(LifeCycle.CONST)
         fun init() {
-            PlatformFactory.registerAPI<AdyeshachEntityMetadataRegistry>(DefaultAdyeshachEntityMetadataRegistry())
+            val registry = DefaultAdyeshachEntityMetadataRegistry()
+            PlatformFactory.registerAPI<AdyeshachEntityMetadataRegistry>(registry)
+            AdyeshachStartup.schedule(AdyeshachParallelTask.DESCRIPTION_INIT) {
+                registry.descriptionMeta.init()
+                registry.descriptionUnusedMeta.init()
+            }
         }
     }
 }
