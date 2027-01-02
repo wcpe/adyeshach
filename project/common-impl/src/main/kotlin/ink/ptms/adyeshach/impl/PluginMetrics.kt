@@ -10,7 +10,7 @@ import taboolib.module.metrics.Metrics
 import taboolib.module.metrics.charts.AdvancedPie
 import taboolib.module.metrics.charts.SingleLineChart
 import taboolib.platform.BukkitPlugin
-import taboolib.platform.bukkit.Parallel
+import taboolib.common.platform.Awake
 
 object PluginMetrics {
 
@@ -19,7 +19,11 @@ object PluginMetrics {
 
     private var createdEntities = 0
 
-    @Parallel(runOn = LifeCycle.ENABLE)
+    @Awake(LifeCycle.INIT)
+    private fun register() {
+        AdyeshachStartup.schedule("adyeshach_metrics", block = ::init)
+    }
+
     private fun init() {
         metrics = Metrics(8827, BukkitPlugin.getInstance().description.version, Platform.BUKKIT)
         metrics.addCustomChart(SingleLineChart("entities") {

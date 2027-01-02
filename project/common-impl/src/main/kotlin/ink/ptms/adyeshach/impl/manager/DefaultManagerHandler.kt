@@ -5,6 +5,7 @@ import ink.ptms.adyeshach.core.AdyeshachParallelTask
 import ink.ptms.adyeshach.core.AdyeshachSettings
 import ink.ptms.adyeshach.core.util.FoliaSupport
 import ink.ptms.adyeshach.core.util.safeDistance
+import ink.ptms.adyeshach.impl.AdyeshachStartup
 import ink.ptms.adyeshach.impl.DefaultAdyeshachAPI
 import ink.ptms.adyeshach.impl.DefaultAdyeshachBooster
 import ink.ptms.adyeshach.impl.entity.DefaultEntityInstance
@@ -18,7 +19,6 @@ import taboolib.common.platform.function.submit
 import taboolib.common.platform.function.submitAsync
 import taboolib.common.platform.function.warning
 import taboolib.common.util.t
-import taboolib.platform.bukkit.parallel
 import taboolib.platform.util.onlinePlayers
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -100,13 +100,12 @@ object DefaultManagerHandler {
 
     @Awake(LifeCycle.ENABLE)
     private fun onEnable() {
-        parallel(AdyeshachParallelTask.MANAGER_INIT, dependOn = dependOn, runOn = LifeCycle.ACTIVE) {
-            try {
-                startup()
-            } catch (ex: Throwable) {
-                ex.printStackTrace()
-            }
-        }
+        AdyeshachStartup.schedule(
+            AdyeshachParallelTask.MANAGER_INIT,
+            dependOn = dependOn.toList(),
+            runOn = LifeCycle.ACTIVE,
+            block = ::startup,
+        )
     }
 
     @Awake(LifeCycle.DISABLE)

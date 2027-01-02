@@ -26,7 +26,6 @@ import taboolib.common.util.t
 import taboolib.common.util.unsafeLazy
 import taboolib.library.reflex.Reflex.Companion.invokeConstructor
 import taboolib.module.nms.AsmClassLoader
-import taboolib.platform.bukkit.parallel
 
 /**
  * Adyeshach
@@ -58,6 +57,7 @@ class DefaultAdyeshachEntityTypeRegistry : AdyeshachEntityTypeRegistry {
             return field
         }
 
+    @Synchronized
     fun ensureEntityTypesDescriptionLoaded() {
         if (description.types.isEmpty()) {
             description.init()
@@ -65,25 +65,11 @@ class DefaultAdyeshachEntityTypeRegistry : AdyeshachEntityTypeRegistry {
     }
 
     /** 所有实体对象的原件，用于克隆实体 */
-    val originEntityBaseMap = HashMap<EntityTypes, EntityBase>()
-        get() {
-            if (field.isEmpty()) {
-                field += generateEntityBase()
-            }
-            return field
-        }
+    val originEntityBaseMap: HashMap<EntityTypes, EntityBase> by lazy {
+        HashMap(generateEntityBase())
+    }
 
     init {
-        // 生成实体类
-        parallel(AdyeshachParallelTask.GENERATE_ENTITY_CLASS, dependOn = AdyeshachParallelTask.DESCRIPTION_INIT) {
-            val (_, cost) = execution { originEntityBaseMap += generateEntityBase() }
-            info(
-                """
-                    代理类已生成，用时 $cost 毫秒。
-                    Proxy classes generated in $cost ms.
-                """.t()
-            )
-        }
         // 注册生成回调
         prepareGenerate(object : AdyeshachEntityTypeRegistry.GenerateCallback {
 
@@ -191,7 +177,21 @@ class DefaultAdyeshachEntityTypeRegistry : AdyeshachEntityTypeRegistry {
 
         @Awake(LifeCycle.CONST)
         fun init() {
-            PlatformFactory.registerAPI<AdyeshachEntityTypeRegistry>(DefaultAdyeshachEntityTypeRegistry())
+            val registry = DefaultAdyeshachEntityTypeRegistry()
+            PlatformFactory.registerAPI<AdyeshachEntityTypeRegistry>(registry)
+            AdyeshachStartup.schedule(
+                AdyeshachParallelTask.GENERATE_ENTITY_CLASS,
+                dependOn = listOf(AdyeshachParallelTask.DESCRIPTION_INIT),
+            ) {
+                // 预热和外部首次访问共用同一份惰性结果，避免先触发 getter 再生成第二遍。
+                val (_, cost) = execution { registry.originEntityBaseMap }
+                info(
+                    """
+                        代理类已生成，用时 $cost 毫秒。
+                        Proxy classes generated in $cost ms.
+                    """.t()
+                )
+            }
         }
     }
 }
