@@ -1,0 +1,50 @@
+name: Snapshot
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '快照版本，例如 0.1.1-SNAPSHOT'
+        required: true
+        type: string
+
+permissions: { contents: write }
+
+concurrency: { group: snapshot, cancel-in-progress: false }
+
+jobs:
+  snapshot:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: [self-hosted, linux]
+    timeout-minutes: 60
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6
+        with: { distribution: temurin, java-version: '17' }
+      - name: 校验快照版本并构建双包
+        run: |
+          n='(0|[1-9][0-9]*)'
+          [[ $VERSION =~ ^$n\.$n\.$n-SNAPSHOT$ ]] || { echo '请输入 X.Y.Z-SNAPSHOT'; exit 1; }
+          bash gradlew build "-Pversion=$VERSION" --no-daemon
+          for mode in shared embedded; do
+            cp plugin/build/libs/*-"$VERSION-$mode.jar" "${GITHUB_REPOSITORY#*/}-snapshot-$mode.jar"
+          done
+      - name: 发布 Maven API
+        env:
+          ORG_GRADLE_PROJECT_wcpeUsername: ${{ secrets.NEXUS_USERNAME }}
+          ORG_GRADLE_PROJECT_wcpePassword: ${{ secrets.NEXUS_PASSWORD }}
+        run: |
+          test "$(git ls-remote origin "$GITHUB_REF" | cut -f1)" = "$GITHUB_SHA"
+          bash gradlew :plugin:publishApiPublicationToWcpeRepository "-Pversion=$VERSION" --no-configuration-cache --no-daemon
+      - run: git push origin +HEAD:refs/tags/snapshot
+      - uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
+        with:
+          tag_name: snapshot
+          name: ${{ env.VERSION }}
+          prerelease: true
+          body: '构建 ${{ github.sha }} · [双包安装说明](${{ github.server_url }}/${{ github.repository }}/blob/${{ github.sha }}/README.md)'
+          fail_on_unmatched_files: true
+          files: |
+            ${{ github.event.repository.name }}-snapshot-shared.jar
+            ${{ github.event.repository.name }}-snapshot-embedded.jar

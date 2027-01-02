@@ -8,5 +8,3 @@ dependencies {
     compileOnly("ink.ptms.core:v11800:11800:mapped")
     compileOnly("net.md-5:bungeecord-chat:1.17")
 }
-
-taboolib { subproject = true }

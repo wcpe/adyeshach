@@ -1,0 +1,47 @@
+name: Latest
+on:
+  pull_request_target:
+    types: [closed]
+
+permissions: { contents: write }
+
+concurrency: { group: latest, cancel-in-progress: false }
+
+jobs:
+  latest:
+    if: github.event.pull_request.merged && github.event.pull_request.base.ref == github.event.repository.default_branch
+    runs-on: [self-hosted, linux]
+    timeout-minutes: 60
+    env:
+      MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6
+        with: { distribution: temurin, java-version: '17' }
+      - name: 构建已合入默认分支的提交
+        run: |
+          git merge-base --is-ancestor "$MERGE_SHA" HEAD
+          git checkout --detach "$MERGE_SHA"
+          if git show-ref --verify --quiet refs/tags/latest; then
+            git merge-base --is-ancestor refs/tags/latest HEAD
+          fi
+          base=$(sed -n 's/^version=//p' gradle.properties)
+          version="${base%-SNAPSHOT}-latest.${MERGE_SHA:0:12}"
+          bash gradlew build "-Pversion=$version" --no-daemon
+          for mode in shared embedded; do
+            cp plugin/build/libs/*-"$version-$mode.jar" "${GITHUB_REPOSITORY#*/}-latest-$mode.jar"
+          done
+      - run: git push origin +HEAD:refs/tags/latest
+      - uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
+        with:
+          tag_name: latest
+          name: Latest
+          prerelease: true
+          body: '构建 ${{ env.MERGE_SHA }} · [双包安装说明](${{ github.server_url }}/${{ github.repository }}/blob/${{ env.MERGE_SHA }}/README.md)'
+          fail_on_unmatched_files: true
+          files: |
+            ${{ github.event.repository.name }}-latest-shared.jar
+            ${{ github.event.repository.name }}-latest-embedded.jar

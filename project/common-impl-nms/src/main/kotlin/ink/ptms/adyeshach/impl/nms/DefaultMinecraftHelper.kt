@@ -165,10 +165,9 @@ class DefaultMinecraftHelper : MinecraftHelper {
     // 首次调用时通过 try-catch 确定可用的 NMS API，后续直接调用缓存的实现
     val chunkVisibleImpl = versionAdaptor<(Player, Int, Int) -> Boolean>(
         versionStrategy("nms21-tracking-view", guard = { MinecraftVersion.versionId >= 12005 }) {
-            val key = if (MinecraftVersion.isUnobfuscated) {
-                "server.level.ServerPlayer"
-            } else "EntityPlayer"
-            nmsClass(key).unsafeInstance().invokeMethod<Any>("getChunkTrackingView")
+            // 1.21.11 的 Paper 已移除旧的 getChunkTrackingView() 探测方法，
+            // 但 NMS21Impl 通过 CraftPlayer.handle.chunkTrackingView 仍可直接判断。
+            // 不再执行会触发回退的旧探测，避免误选 nms19 分支并禁用可见性检查。
             return@versionStrategy { player: Player, chunkX: Int, chunkZ: Int -> NMS21.instance.isChunkSent(player, chunkX, chunkZ) }
         },
         // 你改你妈个🥚，我爱说实话

@@ -1,23 +1,45 @@
+import io.izzel.taboolib.gradle.*
+import java.util.jar.JarFile
+import org.gradle.api.attributes.java.TargetJvmVersion
+
 plugins {
     `maven-publish`
 }
 
+// 装配时允许加载 NMS 1.21 的 Java 17 变体。其余适配模块仍保留原 Java 8 字节码。
+configurations.matching { it.name.endsWith("Classpath") }.configureEach {
+    attributes.attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 17)
+}
+
 taboolib {
-    description {
-        name(rootProject.name)
-        contributors {
-            name("IzzelAliz")
-            name("坏黑")
-            name("Arasple")
-            name("zhanshi123")
-        }
+    plugin {
+        name = rootProject.name
+        authors("IzzelAliz", "坏黑", "Arasple", "zhanshi123")
         dependencies {
-            name("Zaphkiel").optional(true)
-            name("Citizens").optional(true)
-            name("ServerNPC").optional(true)
-            name("ModelEngine").optional(true)
-            name("BetonQuest").optional(true)
+            optional("Zaphkiel", "Citizens", "ServerNPC", "ModelEngine", "BetonQuest")
         }
+    }
+    embedProjects(
+        ":project:common",
+        ":project:common-impl",
+        ":project:common-impl-nms",
+        ":project:common-impl-nms19",
+        ":project:common-impl-nms21",
+        ":project:common-impl-nms19p",
+        ":project:common-impl-nms20p",
+        ":project:module-bukkit",
+        ":project:compat-beton-quest",
+        ":project:compat-germ-engine",
+        ":project:compat-model-engine-v2",
+        ":project:compat-model-engine-v4",
+        ":project:module-editor",
+        ":project:module-language",
+        ":project:module-legacy-api",
+    )
+    packaging(PackagingMode.SHARED, PackagingMode.EMBEDDED)
+    artifacts {
+        shared { classifier = "shared" }
+        embedded { classifier = "embedded" }
     }
     // asm
     relocate("org.objectweb.asm.", "org.objectweb.asm9.")
@@ -34,33 +56,22 @@ dependencies {
     taboo("org.spongepowered:math:2.0.1")
 }
 
-val distDir = rootProject.layout.projectDirectory.dir("dist")
+tasks.jar { archiveBaseName.set(rootProject.name) }
 
-tasks {
-    jar {
-        archiveBaseName.set(rootProject.name)
-//        destinationDirectory.set(distDir)
-        rootProject.subprojects.forEach { from(it.sourceSets["main"].output) }
-    }
-    kotlinSourcesJar {
-        archiveBaseName.set(rootProject.name)
-//        destinationDirectory.set(distDir)
-        rootProject.subprojects.forEach { from(it.sourceSets["main"].allSource) }
-    }
-    withType<Jar>().configureEach {
-        destinationDirectory.set(distDir)
-    }
+val allSources = tasks.register<Jar>("allSources") {
+    archiveBaseName.set(rootProject.name)
+    archiveClassifier.set("sources")
+    rootProject.subprojects.forEach { from(it.sourceSets["main"].allSource) }
 }
 
 publishing {
     repositories {
         mavenLocal()
         maven {
-            url = uri("https://repo.tabooproject.org/repository/releases")
-            credentials {
-                username = project.findProperty("taboolibUsername").toString()
-                password = project.findProperty("taboolibPassword").toString()
-            }
+            name = "wcpe"
+            val repo = if (project.version.toString().endsWith("-SNAPSHOT")) "maven-snapshots" else "maven-releases"
+            url = uri("https://maven.wcpe.top/repository/$repo/")
+            credentials(PasswordCredentials::class)
             authentication {
                 create<BasicAuthentication>("basic")
             }
@@ -71,11 +82,43 @@ publishing {
         create<MavenPublication>("api") {
             groupId = "ink.ptms.adyeshach"
             artifactId = "api"
-            // 使用 taboolibBuildApi 任务的输出
-            artifact(distDir.asFile.resolve("${rootProject.name}-${rootProject.version}-api.jar"))
+            artifact(tasks.jar) { classifier = null }
             // 添加 sources jar
-            artifact(tasks.named("kotlinSourcesJar")) {
+            artifact(allSources) {
                 classifier = "sources"
+            }
+        }
+    }
+}
+
+// 两种制品均须携带完整业务模块。即使描述文件与框架入口正确，空壳插件也必须阻断发布。
+tasks.named<VerifyTabooLibPackaging>("verifyTabooLibPackaging") {
+    doLast {
+        val verification = this as VerifyTabooLibPackaging
+        val required = listOf(
+            "core/entity/EntityInstance",
+            "impl/DefaultAdyeshachEntityTypeRegistry",
+            "impl/nms/DefaultMinecraftHelper",
+            "impl/nms/specific/NMS19Impl",
+            "impl/nms/specific/NMS19pImpl",
+            "impl/nms/specific/NMS20pImpl",
+            "impl/nms/specific/NMS21Impl",
+            "compat/betonquest/BetonQuest",
+            "compat/germengine/ActionGermEngine",
+            "compat/modelengine2/DefaultModelEngine",
+            "compat/modelengine4/DefaultModelEngine",
+            "module/bukkit/AdyeshachPlugin",
+            "module/editor/EditPanel",
+            "module/lang/DefaultAdyeshachLanguage",
+            "common/util/serializer/Serializer",
+        )
+        for (archive in listOf(verification.sharedJar, verification.embeddedJar)) {
+            JarFile(archive.get().asFile).use { jar ->
+                required.forEach { name ->
+                    checkNotNull(jar.getJarEntry("ink/ptms/adyeshach/$name.class")) {
+                        "Adyeshach 缺少模块入口 $name"
+                    }
+                }
             }
         }
     }

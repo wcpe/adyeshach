@@ -4,9 +4,7 @@ dependencies {
     compileOnly(project(":project:common-impl-nms"))
 }
 
-//configure<JavaPluginConvention> {
+//configure<JavaPluginExtension> {
 //    sourceCompatibility = JavaVersion.VERSION_17
 //    targetCompatibility = JavaVersion.VERSION_17
 //}
-
-taboolib { subproject = true }

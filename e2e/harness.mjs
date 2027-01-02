@@ -18,6 +18,16 @@ export async function pluginJar() {
   return join(root, 'dist', jars.sort().at(-1));
 }
 
+/**
+ * 共享 TabooLib Provider。共享模式下被测插件不再内嵌 TabooLib，
+ * E2E 必须显式把 Provider 放进测试服插件目录。
+ */
+export async function providerJar() {
+  const value = process.env.ADY_TABOOLIB_PROVIDER_JAR;
+  if (!value) throw new Error('没有找到 TabooLib Provider：请设置 ADY_TABOOLIB_PROVIDER_JAR');
+  return resolve(value);
+}
+
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** 反复执行 fn 直到返回真值；超时抛出带最后一次结果的错误。 */
@@ -84,7 +94,7 @@ export class World {
       port: this.#port,
       keepWorld,
       operators: [BOT],
-      plugins: [await pluginJar()],
+      plugins: [await providerJar(), await pluginJar()],
       onLine: (line) => {
         if (process.env.ADY_E2E_VERBOSE) console.log(`[server] ${line}`);
         if (/\[Adyeshach\] Enabling Adyeshach/.test(line)) enabled = true;

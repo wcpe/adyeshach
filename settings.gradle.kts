@@ -1,3 +1,35 @@
+pluginManagement {
+    repositories {
+        mavenLocal()
+        maven("https://maven.wcpe.top/repository/maven-public/")
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositories {
+        mavenLocal()
+        maven("https://repo.tabooproject.org/repository/releases/") {
+            content {
+                includeGroup("ink.ptms.core")
+                includeGroup("ink.ptms")
+                includeGroup("public")
+                includeGroup("paper")
+                includeGroup("org.betonquest")
+                includeGroup("pl.betoncraft")
+                includeGroup("net.citizensnpcs")
+                includeGroup("com.ticxo")
+            }
+        }
+        maven("https://libraries.minecraft.net/") { content { includeGroup("com.mojang") } }
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
+        maven("https://maven.wcpe.top/repository/maven-public/")
+        maven("https://repo.spongepowered.org/maven")
+        mavenCentral()
+    }
+}
+
 rootProject.name = "Adyeshach"
 
 include("plugin")
